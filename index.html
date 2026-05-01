@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Build Words Pro</title>
+  <meta charset="UTF-8">
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #f0f0f0;
+      text-align: center;
+    }
+
+    #app {
+      width: 500px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-top: 30px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .letters button {
+      margin: 4px;
+      padding: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    #answer {
+      font-size: 24px;
+      margin: 15px;
+      min-height: 30px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <h3 id="header"></h3>
+
+  <div class="top">
+    <span id="score">✔ 0 ❌ 0</span>
+    <span id="timer">20</span>
+    <span id="set">Set 1</span>
+  </div>
+
+  <h2 id="question"></h2>
+
+  <div id="answer"></div>
+
+  <div class="letters" id="letters"></div>
+
+  <button onclick="submitAnswer()">Submit</button>
+
+  <div id="result" class="hidden"></div>
+
+</div>
+
+<script>
+
+let sets = {
+  1: [
+    {
+      word: "અલ્પ",
+      hindi: "थोड़ा",
+      english: "little",
+      sentence_gu: "મારે અલ્પ પાણી જોઈએ.",
+      sentence_hi: "मुझे थोड़ा पानी चाहिए।",
+      sentence_en: "I need a little water."
+    },
+    {
+      word: "અત્યંત",
+      hindi: "अत्यंत",
+      english: "extremely",
+      sentence_gu: "તે અત્યંત ખુશ છે.",
+      sentence_hi: "वह अत्यंत खुश है।",
+      sentence_en: "He is extremely happy."
+    }
+  ]
+};
+
+let currentSet = 1;
+let current = 0;
+let correct = 0;
+let wrong = 0;
+let selected = "";
+let timer;
+let time = 20;
+
+function loadQ() {
+  let q = sets[currentSet][current];
+
+  document.getElementById("header").innerText =
+    `Question ${current + 1} / ${sets[currentSet].length}`;
+
+  document.getElementById("question").innerText =
+    `${q.hindi} / ${q.english}`;
+
+  document.getElementById("set").innerText = "Set " + currentSet;
+
+  selected = "";
+  document.getElementById("answer").innerText = "";
+
+  generateLetters(q.word);
+  startTimer();
+}
+
+function generateLetters(word) {
+  let chars = word.split("").sort(() => Math.random() - 0.5);
+  let div = document.getElementById("letters");
+  div.innerHTML = "";
+
+  chars.forEach(c => {
+    let b = document.createElement("button");
+    b.innerText = c;
+    b.onclick = () => {
+      selected += c;
+      document.getElementById("answer").innerText = selected;
+    };
+    div.appendChild(b);
+  });
+}
+
+function startTimer() {
+  clearInterval(timer);
+  time = 20;
+
+  timer = setInterval(() => {
+    time--;
+    document.getElementById("timer").innerText = time;
+
+    if (time === 0) {
+      check(false);
+    }
+  }, 1000);
+}
+
+function submitAnswer() {
+  let q = sets[currentSet][current];
+  check(selected === q.word);
+}
+
+function check(isCorrect) {
+  clearInterval(timer);
+
+  let q = sets[currentSet][current];
+  let res = document.getElementById("result");
+
+  if (isCorrect) {
+    correct++;
+    res.innerHTML = `
+      ✅ Correct!<br><br>
+      Gujarati: ${q.word}<br>
+      Hindi: ${q.hindi}<br>
+      English: ${q.english}<br><br>
+
+      Sentence:<br>
+      ${q.sentence_gu}<br>
+      ${q.sentence_hi}<br>
+      ${q.sentence_en}<br><br>
+
+      <button onclick="playAudio('${q.word}')">🔊 Play</button>
+    `;
+  } else {
+    wrong++;
+    res.innerHTML = `
+      ❌ Wrong!<br><br>
+      Correct word: ${q.word}<br>
+      Hint: ${q.word.split("").join(" - ")}
+    `;
+  }
+
+  document.getElementById("score").innerText =
+    `✔ ${correct} ❌ ${wrong}`;
+
+  res.classList.remove("hidden");
+
+  setTimeout(next, 3000);
+}
+
+function next() {
+  document.getElementById("result").classList.add("hidden");
+
+  current++;
+
+  if (current >= sets[currentSet].length) {
+    alert("Game Over! ✔ " + correct + " ❌ " + wrong);
+    location.reload();
+  } else {
+    loadQ();
+  }
+}
+
+function playAudio(word) {
+  let msg = new SpeechSynthesisUtterance(word);
+  msg.lang = "gu-IN";
+  speechSynthesis.speak(msg);
+}
+
+loadQ();
+
+</script>
+
+</body>
+</html>
